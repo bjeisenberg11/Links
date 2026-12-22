@@ -279,7 +279,7 @@ function season(state,date){if(!state)return{known:false,inSeason:true};const w=
 function stateOf(c){return c?(c.state||(c.location?c.location.split(', ').pop():'')):''}
 
 /* ---------- version ---------- */
-const VERSION = '1.13';   // bump on every change so Check for update can see it
+const VERSION = '1.14';   // bump on every change so Check for update can see it
 
 /* ---------- state ---------- */
 const PREF_DEFAULTS={theme:'system',holes:'18',range:'all',refTee:'auto',showInsights:true,library:true};
@@ -485,13 +485,19 @@ function recordCard(rec,hi){
    <div class="legend"><span><i style="border:2px solid var(--accent)"></i>Counting</span>${oldest?'<span><i style="background:var(--flag-soft);border-radius:3px"></i>Drops off next</span>':''}</div>
    <div class="callouts">${need}${oldest?`<div class="callout">Next round pushes out <b>${fx(oldest.diff+oldest.adj)}</b> from ${fmtD(oldest.date)}${rec.counting.has(oldest.id)?', one of your counting scores':''}.</div>`:''}</div></section>`;
 }
-function courseStats(){const m=new Map();for(const r of S.calc){const k=r.course;if(!m.has(k))m.set(k,{course:k,rounds:[],tees:new Map()});const e=m.get(k);e.rounds.push(r);const tk=r.tee+'|'+r.holes;e.tees.set(tk,(e.tees.get(tk)||0)+1)}return[...m.values()]}
+// One course, many tees: GHIN names vary ("Arboretum Club" vs "Arboretum Club - Arboretum Club"), so group on a cleaned name
+function courseName(n){const p=String(n).split(' - ').map(s=>s.trim());const out=[p[0]];for(const s of p.slice(1))if(!out.some(o=>o.toLowerCase()===s.toLowerCase()))out.push(s);return out.join(' - ')}
+function courseGroup(n){return courseName(n).toLowerCase()}
+function courseGroups(){const m=new Map();const add=(name,f)=>{const k=courseGroup(name);if(!m.has(k))m.set(k,{key:k,name:courseName(name),tees:[],rounds:[],state:''});f(m.get(k))};
+  S.courses.forEach(c=>add(c.course,g=>{g.tees.push(c);if(!g.state&&c.state)g.state=c.state;if(courseName(c.course).length<g.name.length)g.name=courseName(c.course)}));
+  S.calc.forEach(r=>add(r.course,g=>g.rounds.push(r)));return[...m.values()]}
+function courseStats(){const m=new Map();for(const r of S.calc){const k=courseGroup(r.course);if(!m.has(k))m.set(k,{course:courseName(r.course),key:k,rounds:[],tees:new Map()});const e=m.get(k);e.rounds.push(r);const tk=r.tee+'|'+r.holes;e.tees.set(tk,(e.tees.get(tk)||0)+1)}return[...m.values()]}
 function topTee(){if(P.refTee!=='auto'){const c=S.courses.find(x=>x.id===P.refTee&&x.holes==='18');if(c)return c}const m=new Map();for(const r of S.calc.slice(-60)){if(r.holes!=='18')continue;const k=r.course+'|'+r.tee;m.set(k,(m.get(k)||{n:0,r}));m.get(k).n++}let b=null;for(const v of m.values())if(!b||v.n>b.n)b=v;return b?b.r:null}
 function mostPlayed(){const cs=courseStats().filter(c=>c.rounds.some(r=>r.holes==='18')).sort((a,b)=>b.rounds.length-a.rounds.length).slice(0,8);if(!cs.length)return'';
   const max=cs[0].rounds.length;
   return `<section class="card"><div class="row-head"><h2>Most played courses</h2><span class="note">${courseStats().length} courses total</span></div>
   <div class="list">${cs.map(c=>{const r18=c.rounds.filter(r=>r.holes==='18');const sc=r18.map(r=>r.score);
-   return `<div class="li tap" data-drill="course:${encodeURIComponent(c.course)}" role="button" tabindex="0"><div class="t">${esc(c.course)}<div class="m">Avg ${fx(avg(sc))} · best ${Math.min(...sc)} · avg diff ${fx(avg(r18.map(r=>r.diff)))}</div><div class="bar" style="width:${c.rounds.length/max*100}%"></div></div><div class="r num">${c.rounds.length}<small>rounds</small></div></div>`}).join('')}</div></section>`}
+   return `<div class="li tap" data-drill="course:${encodeURIComponent(c.key)}" role="button" tabindex="0"><div class="t">${esc(c.course)}<div class="m">Avg ${fx(avg(sc))} · best ${Math.min(...sc)} · avg diff ${fx(avg(r18.map(r=>r.diff)))}</div><div class="bar" style="width:${c.rounds.length/max*100}%"></div></div><div class="r num">${c.rounds.length}<small>rounds</small></div></div>`}).join('')}</div></section>`}
 function bestScores(){const b=S.calc.filter(r=>r.diff!=null).slice().sort((a,b)=>a.diff-b.diff).slice(0,20);if(!b.length)return'';
   return `<section class="card"><h2>Best 20 differentials</h2><div class="scroll"><table class="tbl"><thead><tr><th>Date</th><th>Course</th><th class="n">Score</th><th class="n">Diff</th></tr></thead><tbody>
   ${b.map(r=>`<tr><td class="y">${fmtD(r.date)}</td><td>${esc(r.course)}<div class="note">${esc(r.tee)}${r.holes!=='18'?' · '+holesLabel(r.holes):''}</div></td><td class="n">${r.score}</td><td class="n">${fx(r.diff)}</td></tr>`).join('')}</tbody></table></div></section>`}
@@ -509,14 +515,16 @@ function roundsView(){
   return html+`</div></section>`;
 }
 function coursesView(){
-  const play=new Map();S.calc.forEach(r=>{const k=courseKey(r.course,r.tee,r.holes);if(!play.has(k))play.set(k,[]);play.get(k).push(r)});
   const q=S.cq.trim().toLowerCase();
-  const cs=S.courses.slice().filter(c=>!q||c.course.toLowerCase().includes(q)).sort((a,b)=>(play.get(courseKey(b.course,b.tee,b.holes))||[]).length-(play.get(courseKey(a.course,a.tee,a.holes))||[]).length||a.course.localeCompare(b.course));
-  return `<section class="card"><div class="row-head"><label for="cq" style="flex:1">Search courses<input id="cq" type="search" placeholder="Course name" value="${esc(S.cq)}"></label></div>
-  <div class="actions"><button class="btn ghost" type="button" id="addCourse">+ Add course</button></div><p class="note">${S.courses.length} saved course and tee combinations. Tap one for its rounds and to edit it. These fill in rating and slope when you post.${S.library.length?` When you post or use the calculator, search also covers the course library: ${new Set(S.library.map(t=>t.course)).size} top Chicagoland and destination courses.`:''}</p></section>
-  <section class="card"><div class="list">${cs.map(c=>{const ps=play.get(courseKey(c.course,c.tee,c.holes))||[];
-   return `<div class="li tap" data-drill="course:${encodeURIComponent(c.course)}" role="button" tabindex="0"><div class="t">${esc(c.course)}<div class="m">${c.state?esc(c.state)+' · ':''}${esc(c.tee)} · ${c.holes==='18'?'18 holes':'9 holes'} · ${fx(c.rating)} / ${c.slope}${ps.length?` · avg ${fx(avg(ps.map(p=>p.score)))}`:''}</div></div>
-   <div class="r num">${ps.length}<small>played</small></div></div>`}).join('')||'<p class="note">No courses match.</p>'}</div></section>`;
+  const gs=courseGroups().filter(g=>g.tees.length&&(!q||g.name.toLowerCase().includes(q)||g.tees.some(t=>t.tee.toLowerCase().includes(q)||t.course.toLowerCase().includes(q))))
+    .sort((a,b)=>b.rounds.length-a.rounds.length||a.name.localeCompare(b.name));
+  const all=courseGroups().filter(g=>g.tees.length);
+  return `<section class="card"><div class="row-head"><label for="cq" style="flex:1">Search courses<input id="cq" type="search" placeholder="Course or tee" value="${esc(S.cq)}"></label></div>
+  <div class="actions"><button class="btn ghost" type="button" id="addCourse">+ Add course</button></div><p class="note">${all.length} courses, ${S.courses.length} tees. Tap a course for its rounds, tees and edits. Saved tees fill in rating and slope when you post.${S.library.length?` When you post or use the calculator, search also covers the course library: ${new Set(S.library.map(t=>t.course)).size} top Chicagoland and destination courses.`:''}</p></section>
+  <section class="card"><div class="list">${gs.map(g=>{const s18=g.rounds.filter(r=>r.holes==='18').map(r=>r.score);
+   const teeTxt=g.tees.length===1?`${esc(g.tees[0].tee)} · ${fx(g.tees[0].rating)} / ${g.tees[0].slope}`:`${g.tees.length} tees`;
+   return `<div class="li tap" data-drill="course:${encodeURIComponent(g.key)}" role="button" tabindex="0"><div class="t">${esc(g.name)}<div class="m">${g.state?esc(g.state)+' · ':''}${teeTxt}${s18.length?` · avg ${fx(avg(s18))} · best ${Math.min(...s18)}`:''}</div></div>
+   <div class="r num">${g.rounds.length}<small>played</small></div></div>`}).join('')||'<p class="note">No courses match.</p>'}</div></section>`;
 }
 
 function render(){
@@ -730,7 +738,7 @@ function openSettings(){
 }
 
 /* ---------- drill-down sheets ---------- */
-function roundRows(list){return list.map(r=>`<div class="li tap" data-rid-edit="${r.id}" role="button" tabindex="0"><div class="t">${esc(r.course)}<div class="m">${r.excluded?'<span class="pill up">Not counted</span> ':''}${fmtD(r.date)} · ${esc(r.tee)}${r.holes!=='18'?' · '+holesLabel(r.holes):''} · ${fx(r.rating)}/${r.slope}</div></div><div class="r num">${r.score}<small>diff ${fx(r.diff)}</small></div></div>`).join('')}
+function roundRows(list){return list.map(r=>`<div class="li tap" data-rid-edit="${r.id}" role="button" tabindex="0"><div class="t">${esc(courseName(r.course))}<div class="m">${r.excluded?'<span class="pill up">Not counted</span> ':''}${fmtD(r.date)} · ${esc(r.tee)}${r.holes!=='18'?' · '+holesLabel(r.holes):''} · ${fx(r.rating)}/${r.slope}</div></div><div class="r num">${r.score}<small>diff ${fx(r.diff)}</small></div></div>`).join('')}
 function statBlock(list){const d=list.filter(r=>r.diff!=null),s18=list.filter(r=>r.holes==='18');
   return `<div class="stat4"><div><b class="num">${(n=>n%1?fx(n):n)(roundsCount(list))}</b><small>Rounds</small></div><div><b class="num">${fx(avg(s18.map(r=>r.score)))}</b><small>Avg score</small></div><div><b class="num">${fx(avg(d.map(r=>r.diff)))}</b><small>Avg diff</small></div><div><b class="num">${s18.length?Math.min(...s18.map(r=>r.score)):'—'}</b><small>Best</small></div></div>`}
 function openDrill(title,sub,list,extra=''){
@@ -753,11 +761,11 @@ function drill(key){const [kind,...rest]=key.split(':');const val=rest.join(':')
   if(kind==='slope'){const b=SLOPE_BINS[+val],rs=rangeStart(S.slopeRange);const lbl={'1y':'last 12 months','3y':'last 3 years','all':'all time'}[S.slopeRange];
     openDrill(`Slope ${b.label}`,`Rounds on courses with slope ${esc(b.label)}, ${lbl}.`,S.calc.filter(r=>r.diff!=null&&r.date>=rs&&r.slope>=b.lo&&r.slope<=b.hi))}
   else if(kind==='year'){openDrill(`${val} season`,'',S.calc.filter(r=>r.date.startsWith(val)))}
-  else if(kind==='course'){const name=decodeURIComponent(val);const list=S.calc.filter(r=>r.course===name);
-    const tees=S.courses.filter(c=>c.course===name);const play=t=>list.filter(r=>courseKey(r.course,r.tee,r.holes)===courseKey(t.course,t.tee,t.holes));
+  else if(kind==='course'){const key=courseGroup(decodeURIComponent(val));const g=courseGroups().find(x=>x.key===key);const name=g?g.name:decodeURIComponent(val);const list=S.calc.filter(r=>courseGroup(r.course)===key);
+    const tees=S.courses.filter(c=>courseGroup(c.course)===key);const play=t=>list.filter(r=>courseKey(r.course,r.tee,r.holes)===courseKey(t.course,t.tee,t.holes));
     const all=avg(S.calc.filter(r=>r.diff!=null).map(r=>r.diff)),here=avg(list.filter(r=>r.diff!=null).map(r=>r.diff));
     const vs=here!=null&&list.length>=3?`<p class="sub">You average ${fx(here)} here vs. ${fx(all)} overall, so you play <b>${fx(Math.abs(here-all))} strokes ${here<=all?'better':'worse'}</b> than usual relative to the rating.</p>`:'';
-    const teeHtml=tees.length?`<div class="teelist">${tees.map(t=>`<div class="teerow"><div>${esc(t.tee)} · ${t.holes==='18'?'18':'9'} holes<small>${fx(t.rating)} / ${t.slope} · ${play(t).length} played</small></div><span style="display:flex;gap:12px"><button class="linkbtn" type="button" data-calc="${t.id}">HCP ${chStr(courseHcp(currentHI(),t,t.holes==='18'?'18':'F9').ch)}</button><button class="linkbtn" type="button" data-cedit="${t.id}">Edit</button></span></div>`).join('')}</div>`:'';
+    const teeHtml=tees.length?`<div class="teelist">${tees.slice().sort((a,b)=>play(b).length-play(a).length).map(t=>`<div class="teerow"><div>${esc(t.tee)} · ${t.holes==='18'?'18':'9'} holes<small>${fx(t.rating)} / ${t.slope} · ${play(t).length} played${play(t).length?` · avg ${fx(avg(play(t).map(p=>p.score)))}`:''}</small></div><span style="display:flex;gap:12px"><button class="linkbtn" type="button" data-calc="${t.id}">HCP ${chStr(courseHcp(currentHI(),t,t.holes==='18'?'18':'F9').ch)}</button><button class="linkbtn" type="button" data-cedit="${t.id}">Edit</button></span></div>`).join('')}</div>`:'';
     openDrill(name,'',list,vs+teeHtml)}
 }
 

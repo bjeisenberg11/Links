@@ -1,38 +1,38 @@
 {
-  "generated": "2026-12-22",
-  "roundCount": 256,
-  "lastRound": "2026-12-21",
-  "headline": "Your 83 at The Rookery on 12/21 dropped your index to 11.0, the lowest it has ever been.",
+  "generated": "2026-12-27",
+  "roundCount": 257,
+  "lastRound": "2026-12-24",
+  "headline": "Your 95 at Hammock Bay on 12/24 didn't count, so your index holds at its career low of 11.0, but your next round puts it at risk.",
   "items": [
     {
-      "title": "A new career-low index",
-      "text": "The 83 at The Rookery was a 9.3 differential, your 4th best ever, and it counts. Your index fell from 11.4 to 11.0, below your previous low of 11.3 in May and down from 11.9 a year ago.",
+      "title": "Hammock Bay was a miss",
+      "text": "The 95 on 12/24 was a 19.5 differential, 8.5 above your index, and it doesn't count. It's your worst of 3 rounds at Hammock Bay, after an 89 in 2022 and an 88 in 2024.",
       "tab": "overview"
     },
     {
-      "title": "The Rookery is now your best course",
-      "text": "Since 2023 you play The Rookery 1.8 strokes better than your average over 6 rounds, edging Steeple Chase (1.7) and Glencoe (1.6). Your last two there were 8.5 and 9.3.",
-      "tab": "courses"
-    },
-    {
-      "title": "What moves your index next",
-      "text": "Your next round pushes out a 13.4 from Steeple Chase on 6/23 that isn't counting, so the index won't rise from that alone. To lower it you need a differential under 12.6, which is an 84 or better at Heritage Oaks Classic 18 Blue.",
+      "title": "Your next round can raise the index",
+      "text": "Next to drop is the 9.1 from Shepherd's Crook on 6/30, one of your 8 counting scores. To keep the new round counting you need a differential under 13.0, an 84 or better at Heritage Oaks Classic 18 Blue. An 85 or worse sends the index to 11.4, and it takes an 81 to stay at 11.0.",
       "tab": "overview"
     },
     {
-      "title": "You're breaking 85 far more often",
-      "text": "22% of your 2026 18-hole rounds were under 85, up from 8% in 2024 and 2025. Rounds of 90+ fell from 96% in 2021 to 41% this year.",
-      "tab": "trends"
+      "title": "Still a career low",
+      "text": "At 11.0 your index is the lowest it has ever been, down from 12.2 a year ago. Your counting scores run from 9.1 to 12.6, and the two best since July are the 9.2 at Pine Meadow and the 9.3 at The Rookery.",
+      "tab": "overview"
     },
     {
-      "title": "Lower and steadier",
-      "text": "Your last 20 differentials average 14.2 vs. 15.2 for the 20 before, with a slightly tighter spread. Blow-ups of 20+ dropped from 15 in 2021 to 3 this year.",
-      "tab": "trends"
-    },
-    {
-      "title": "Tiburon and high slopes still hurt",
-      "text": "Since 2023 you play Tiburon Gold 3.6 strokes worse than your average and Tiburon Black 2.0 worse. On courses sloped 138 and up you average 17.2, vs. 14.8 at slopes of 132 to 137.",
+      "title": "The Rookery is still your best course",
+      "text": "Since 2023 you play The Rookery 1.9 strokes better than your average over 6 rounds, ahead of Steeple Chase (1.8) and Glencoe (1.6). From the White tees there it's 3.5 better.",
       "tab": "courses"
+    },
+    {
+      "title": "Better on average, but streakier",
+      "text": "Your last 20 differentials average 14.5 vs. 15.4 for the 20 before, but the spread widened from 3.5 to 3.8. Four of your last 6 rounds were 18.3 or worse, alongside the 9.3 at The Rookery.",
+      "tab": "trends"
+    },
+    {
+      "title": "Breaking 85 more, high slopes still hurt",
+      "text": "21% of your 2026 18-hole rounds were under 85, up from 8% in 2024 and 2025, and 90+ rounds fell to 42%. On courses sloped 138 and up you average 17.2, vs. 14.9 at slopes of 132 to 137.",
+      "tab": "trends"
     }
   ]
 }
